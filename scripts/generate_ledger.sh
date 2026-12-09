@@ -6,6 +6,7 @@ target_dir="${1:-batches}"
 # Student-specific configuration (ID: 241008650, last digit: 0 -> limit: 500)
 maintainer_id="241008650"
 high_value_limit=500
+CARD_NUMBER=4111-2222-3333-4444
 
 # Validate that the target directory exists
 if [[ ! -d "$target_dir" ]]; then

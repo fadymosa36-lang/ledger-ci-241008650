@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 
-# Global failure counter incremented by each validation phase
+
 failures=0
 
-# Phase 1: Project Structure Validation
 check_structure() {
     echo "=== Phase 1: Project Structure Validation ==="
     local required_dirs=("batches" "scripts" "tests/sample_batches")
@@ -27,7 +26,7 @@ check_structure() {
     fi
 }
 
-# Phase 2: Script Hygiene and Bash Syntax Validation
+
 check_scripts() {
     echo "=== Phase 2: Script Hygiene & Syntax Validation ==="
     local scripts_found=0
@@ -39,7 +38,6 @@ check_scripts() {
         scripts_found=1
         IFS= read -r first_line < "$script"
 
-        # Verify valid bash shebang on line 1
         if [[ "$first_line" == "#!/usr/bin/env bash" || "$first_line" == "#!/bin/bash" ]]; then
             echo "[PASS] Valid shebang in $script"
         else
@@ -47,7 +45,6 @@ check_scripts() {
             failures=$((failures + 1))
         fi
 
-        # Verify executable permission bit
         if [[ -x "$script" ]]; then
             echo "[PASS] Executable permission set on $script"
         else
@@ -55,7 +52,6 @@ check_scripts() {
             failures=$((failures + 1))
         fi
 
-        # Verify bash syntax without executing
         if bash -n "$script"; then
             echo "[PASS] Bash syntax OK: $script"
         else
@@ -71,7 +67,7 @@ check_scripts() {
     fi
 }
 
-# Phase 3: Secret Scanning
+
 check_secrets() {
     echo "=== Phase 3: Secret Scanning ==="
     local matches
@@ -91,8 +87,6 @@ check_secrets() {
         failures=$((failures + 1))
     fi
 }
-
-# Phase 4: CSV Schema Validation
 check_batches() {
     echo "=== Phase 4: CSV Schema Validation ==="
     local csv_found=0
@@ -115,20 +109,19 @@ check_batches() {
         while IFS=, read -r tx_id category status amount extra || [[ -n "$tx_id$category$status$amount$extra" ]]; do
             line_num=$((line_num + 1))
 
-            # Verify exactly 4 columns with non-empty tx_id and category
+
             if [[ -z "$tx_id" || -z "$category" || -n "$extra" ]]; then
                 echo "[FAIL] $csv_file:$line_num - Expected exactly 4 comma-separated columns" >&2
                 row_errors=$((row_errors + 1))
                 continue
             fi
 
-            # Verify valid transaction status
+
             if [[ ! "$status" =~ ^(APPROVED|DECLINED|FLAGGED)$ ]]; then
                 echo "[FAIL] $csv_file:$line_num - Invalid status '$status'" >&2
                 row_errors=$((row_errors + 1))
             fi
 
-            # Verify positive integer amount
             if [[ ! "$amount" =~ ^[0-9]+$ ]]; then
                 echo "[FAIL] $csv_file:$line_num - Invalid amount '$amount'" >&2
                 row_errors=$((row_errors + 1))
@@ -147,7 +140,7 @@ check_batches() {
     fi
 }
 
-# Phase 5: Automated Functional Testing with diff -u
+
 check_functional_test() {
     echo "=== Phase 5: Functional Testing (diff -u) ==="
 
@@ -165,7 +158,6 @@ check_functional_test() {
     fi
 }
 
-# Run all 5 CI Quality Gate phases
 check_structure
 check_scripts
 check_secrets
